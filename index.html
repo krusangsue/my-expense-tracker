@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>บันทึกรายรับ-รายจ่าย</title>
+  <!-- ฟอนต์ Prompt (ไม่มีหัว) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- ไอคอน Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  
+  <style>
+    :root {
+      --ktb-blue: #00A1E9;
+      --ktb-dark: #005B9F;
+      --ktb-light: #E6F6FE;
+      --bg-color: #F4F7FA;
+      --text-main: #1E293B;
+      --text-muted: #64748B;
+      --income: #10B981;
+      --expense: #EF4444;
+      --card-shadow: 0 4px 16px rgba(0, 91, 159, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Prompt', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      padding-bottom: 85px;
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      box-shadow: 0 0 25px rgba(0,0,0,0.05);
+      position: relative;
+    }
+
+    /* Header Gradient แบบ Krungthai */
+    .header {
+      background: linear-gradient(135deg, var(--ktb-dark) 0%, var(--ktb-blue) 100%);
+      color: white;
+      padding: 24px 20px 64px;
+      border-bottom-left-radius: 28px;
+      border-bottom-right-radius: 28px;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .app-title {
+      font-size: 18px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .refresh-btn {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .balance-label {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    .balance-amount {
+      font-size: 32px;
+      font-weight: 700;
+      margin-top: 4px;
+      letter-spacing: 0.5px;
+    }
+
+    /* Summary Card */
+    .summary-card {
+      background: white;
+      margin: -42px 16px 16px;
+      border-radius: 18px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      box-shadow: var(--card-shadow);
+    }
+
+    .sum-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sum-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .sum-icon.in { background: #ECFDF5; color: var(--income); }
+    .sum-icon.out { background: #FEF2F2; color: var(--expense); }
+
+    .sum-info small {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .sum-info span {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    /* Content Pages */
+    .page {
+      display: none;
+      padding: 0 16px;
+      animation: fadeIn 0.2s ease-in-out;
+    }
+
+    .page.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 16px 0 10px;
+      color: var(--ktb-dark);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Transaction List */
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tx-card {
+      background: white;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+
+    .tx-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .tx-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .tx-badge.income { background: #ECFDF5; color: var(--income); }
+    .tx-badge.expense { background: #FEF2F2; color: var(--expense); }
+
+    .tx-title {
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .tx-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .tx-right {
+      text-align: right;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tx-amount {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .tx-amount.income { color: var(--income); }
+    .tx-amount.expense { color: var(--expense); }
+
+    .del-btn {
+      background: none;
+      border: none;
+      color: #CBD5E1;
+      cursor: pointer;
+      font-size: 14px;
+      padding: 4px;
+    }
+
+    .del-btn:hover { color: var(--expense); }
+
+    /* Form Styling */
+    .form-card {
+      background: white;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--card-shadow);
+      margin-top: 8px;
+    }
+
+    .type-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .type-btn {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1.5px solid #E2E8F0;
+      background: white;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: 0.2s;
+    }
+
+    .type-btn.active-income {
+      background: #ECFDF5;
+      border-color: var(--income);
+      color: var(--income);
+    }
+
+    .type-btn.active-expense {
+      background: #FEF2F2;
+      border-color: var(--expense);
+      color: var(--expense);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #CBD5E1;
+      font-size: 15px;
+      outline: none;
+      background: #F8FAFC;
+    }
+
+    .form-control:focus {
+      border-color: var(--ktb-blue);
+      background: white;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--ktb-dark) 0%, var(--ktb-blue) 100%);
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+      box-shadow: 0 4px 12px rgba(0, 161, 233, 0.3);
+    }
+
+    .submit-btn:disabled { opacity: 0.6; }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: white;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 10px 8px 16px;
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.06);
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+      z-index: 100;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: var(--text-muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 500;
+      width: 72px;
+    }
+
+    .nav-item i { font-size: 20px; }
+    .nav-item.active { color: var(--ktb-blue); }
+
+    .nav-fab {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--ktb-blue) 0%, var(--ktb-dark) 100%);
+      color: white;
+      border: 4px solid white;
+      margin-top: -28px;
+      box-shadow: 0 4px 12px rgba(0, 161, 233, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1E293B;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 99px;
+      font-size: 13px;
+      z-index: 999;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toast" id="toast">บันทึกสำเร็จ</div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-top">
+      <div class="app-title">
+        <i class="fa-solid fa-wallet"></i> บัญชีของฉัน
+      </div>
+      <button class="refresh-btn" onclick="fetchData()" title="รีเฟรช">
+        <i class="fa-solid fa-rotate-right" id="refreshIcon"></i>
+      </button>
+    </div>
+    <div class="balance-label">ยอดเงินคงเหลือสุทธิ</div>
+    <div class="balance-amount" id="totalBalance">฿0.00</div>
+  </header>
+
+  <!-- Summary Card -->
+  <div class="summary-card">
+    <div class="sum-item">
+      <div class="sum-icon in"><i class="fa-solid fa-arrow-down"></i></div>
+      <div class="sum-info">
+        <small>รายรับรวม</small>
+        <span id="totalIncome" style="color: var(--income);">฿0</span>
+      </div>
+    </div>
+    <div class="sum-item">
+      <div class="sum-icon out"><i class="fa-solid fa-arrow-up"></i></div>
+      <div class="sum-info">
+        <small>รายจ่ายรวม</small>
+        <span id="totalExpense" style="color: var(--expense);">฿0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้า 1: หน้าหลัก -->
+  <main id="page-home" class="page active">
+    <div class="section-title">
+      <span>รายการล่าสุด</span>
+      <small style="font-weight:400; color:var(--text-muted);" id="itemCount">0 รายการ</small>
+    </div>
+    <div class="tx-list" id="txList">
+      <div class="empty-state">กำลังโหลดข้อมูล...</div>
+    </div>
+  </main>
+
+  <!-- หน้า 2: เพิ่มรายการ -->
+  <main id="page-add" class="page">
+    <div class="section-title"><span>เพิ่มรายการใหม่</span></div>
+    <div class="form-card">
+      <div class="type-toggle">
+        <button type="button" class="type-btn active-expense" id="btnExpense" onclick="setType('expense')">
+          <i class="fa-solid fa-circle-minus"></i> รายจ่าย
+        </button>
+        <button type="button" class="type-btn" id="btnIncome" onclick="setType('income')">
+          <i class="fa-solid fa-circle-plus"></i> รายรับ
+        </button>
+      </div>
+
+      <form id="txForm" onsubmit="submitForm(event)">
+        <div class="form-group">
+          <label>จำนวนเงิน (บาท)</label>
+          <input type="number" step="0.01" id="amount" class="form-control" placeholder="0.00" required>
+        </div>
+
+        <div class="form-group">
+          <label>หมวดหมู่</label>
+          <select id="category" class="form-control" required></select>
+        </div>
+
+        <div class="form-group">
+          <label>วันที่</label>
+          <input type="date" id="date" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label>หมายเหตุ (ถ้ามี)</label>
+          <input type="text" id="note" class="form-control" placeholder="เช่น ค่าอาหารกลางวัน, เงินเดือน">
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitBtn">บันทึกรายการ</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- หน้า 3: สรุปหมวดหมู่ -->
+  <main id="page-stats" class="page">
+    <div class="section-title"><span>สรุปรายจ่ายตามหมวดหมู่</span></div>
+    <div class="tx-list" id="categoryStats"></div>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-home" onclick="switchPage('home')">
+      <i class="fa-solid fa-house"></i>
+      <span>หน้าหลัก</span>
+    </button>
+    <button class="nav-fab" onclick="switchPage('add')" aria-label="เพิ่มรายการ">
+      <i class="fa-solid fa-plus"></i>
+    </button>
+    <button class="nav-item" id="nav-stats" onclick="switchPage('stats')">
+      <i class="fa-solid fa-chart-pie"></i>
+      <span>สรุปผล</span>
+    </button>
+  </nav>
+
+  <script>
+    // *** นำ URL จาก Google Apps Script มาวางตรงนี้ ***
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyJxd_RG98d7dTtSPJpIKxx3aEQbucKRONpcSnAazr-QYGzgOo94GAb3OaaygUwHyVWiQ/exec';
+
+    const CATEGORIES = {
+      expense: ['อาหารและเครื่องดื่ม', 'เดินทาง', 'ของใช้ส่วนตัว', 'บิลและค่าเช่า', 'บันเทิง', 'อื่นๆ'],
+      income: ['เงินเดือน', 'โบนัส/พิเศษ', 'ค้าขาย', 'ลงทุน', 'อื่นๆ']
+    };
+
+    let currentType = 'expense';
+    let transactions = [];
+
+    // ตั้งค่าเริ่มต้น
+    document.getElementById('date').valueAsDate = new Date();
+    setType('expense');
+    fetchData();
+
+    function switchPage(page) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(`page-${page}`).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      if (page === 'home') document.getElementById('nav-home').classList.add('active');
+      if (page === 'stats') {
+        document.getElementById('nav-stats').classList.add('active');
+        renderStats();
+      }
+    }
+
+    function setType(type) {
+      currentType = type;
+      const btnEx = document.getElementById('btnExpense');
+      const btnIn = document.getElementById('btnIncome');
+      btnEx.className = type === 'expense' ? 'type-btn active-expense' : 'type-btn';
+      btnIn.className = type === 'income' ? 'type-btn active-income' : 'type-btn';
+
+      const select = document.getElementById('category');
+      select.innerHTML = CATEGORIES[type].map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 2500);
+    }
+
+    async function fetchData() {
+      const icon = document.getElementById('refreshIcon');
+      icon.classList.add('fa-spin');
+      try {
+        const res = await fetch(API_URL);
+        const json = await res.json();
+        if (json.status === 'success') {
+          transactions = json.data || [];
+          renderAll();
+        }
+      } catch (e) {
+        document.getElementById('txList').innerHTML = 
+          '<div class="empty-state">ไม่สามารถเชื่อมต่อ Google Sheet ได้ กรุณาตรวจสอบ API_URL</div>';
+      } finally {
+        icon.classList.remove('fa-spin');
+      }
+    }
+
+    function renderAll() {
+      let income = 0, expense = 0;
+      transactions.forEach(t => {
+        if (t.type === 'income') income += t.amount;
+        else expense += t.amount;
+      });
+
+      const balance = income - expense;
+      document.getElementById('totalBalance').textContent = 
+        '฿' + balance.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById('totalIncome').textContent = '฿' + income.toLocaleString('th-TH');
+      document.getElementById('totalExpense').textContent = '฿' + expense.toLocaleString('th-TH');
+      document.getElementById('itemCount').textContent = `${transactions.length} รายการ`;
+
+      const listEl = document.getElementById('txList');
+      if (transactions.length === 0) {
+        listEl.innerHTML = '<div class="empty-state">ยังไม่มีรายการ กดปุ่ม + ด้านล่างเพื่อเริ่มบันทึก</div>';
+        return;
+      }
+
+      listEl.innerHTML = transactions.map(t => `
+        <div class="tx-card">
+          <div class="tx-left">
+            <div class="tx-badge ${t.type}">
+              <i class="fa-solid ${t.type === 'income' ? 'fa-arrow-down' : 'fa-arrow-up'}"></i>
+            </div>
+            <div>
+              <div class="tx-title">${t.category}</div>
+              <div class="tx-sub">${t.date}${t.note ? ' • ' + t.note : ''}</div>
+            </div>
+          </div>
+          <div class="tx-right">
+            <div class="tx-amount ${t.type}">
+              ${t.type === 'income' ? '+' : '-'}฿${t.amount.toLocaleString('th-TH')}
+            </div>
+            <button class="del-btn" onclick="deleteItem('${t.id}')" title="ลบ">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderStats() {
+      const catMap = {};
+      transactions.filter(t => t.type === 'expense').forEach(t => {
+        catMap[t.category] = (catMap[t.category] || 0) + t.amount;
+      });
+      const entries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+      const el = document.getElementById('categoryStats');
+      if (entries.length === 0) {
+        el.innerHTML = '<div class="empty-state">ยังไม่มีข้อมูลรายจ่าย</div>';
+        return;
+      }
+      el.innerHTML = entries.map(([cat, sum]) => `
+        <div class="tx-card">
+          <div class="tx-title">${cat}</div>
+          <div class="tx-amount expense">฿${sum.toLocaleString('th-TH')}</div>
+        </div>
+      `).join('');
+    }
+
+    async function submitForm(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+
+      const payload = {
+        action: 'add',
+        date: document.getElementById('date').value,
+        type: currentType,
+        category: document.getElementById('category').value,
+        amount: parseFloat(document.getElementById('amount').value),
+        note: document.getElementById('note').value.trim()
+      };
+
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        document.getElementById('txForm').reset();
+        document.getElementById('date').valueAsDate = new Date();
+        showToast('บันทึกรายการเรียบร้อย');
+        await fetchData();
+        switchPage('home');
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาดในการบันทึก');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'บันทึกรายการ';
+      }
+    }
+
+    async function deleteItem(id) {
+      if (!confirm('ต้องการลบรายการนี้ใช่หรือไม่?')) return;
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'delete', id: id })
+        });
+        showToast('ลบรายการแล้ว');
+        await fetchData();
+      } catch (err) {
+        showToast('ลบไม่สำเร็จ');
+      }
+    }
+  </script>
+</body>
+</html>
